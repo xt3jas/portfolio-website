@@ -1,20 +1,16 @@
 ---
-import '@/styles/fonts.css';
-
-const title = 'Tejas Shandilya';
+import BaseLayout from '@/layouts/BaseLayout.astro';
 ---
 
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{title}</title>
-  </head>
-  <body>
-    <main>
-      <h1>{title}</h1>
-      <p>Foundation scaffold — layout and pages arrive in PR #2–#4.</p>
-    </main>
-  </body>
-</html>
+<BaseLayout>
+  <section class="py-6 space-y-4">
+    <p class="text-[0.97rem] leading-[1.72]">
+      I build <span class="accent-italic">low-latency systems</span>, inference infrastructure, and
+      local-first software.
+    </p>
+    <p class="text-sm text-[var(--text-muted)]">
+      Design system &amp; 3-state theme shell active — content collections and full routes arrive in
+      PR #3 and PR #4.
+    </p>
+  </section>
+</BaseLayout>

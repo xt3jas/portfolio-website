@@ -1,0 +1,101 @@
+---
+// 3-state theme cycle toggle: Precision Light → Warm Paper → Precision Dark
+// Uses matched 14px 1.5px-stroke SVGs driven directly by html[data-theme]
+---
+
+<button
+  type="button"
+  data-theme-toggle
+  class="theme-toggle inline-flex h-7 w-7 items-center justify-center rounded-md border border-[var(--border)] bg-transparent text-[var(--text-muted)] transition-colors hover:border-[var(--text-muted)] hover:text-[var(--text)] cursor-pointer"
+  aria-label="Cycle color theme"
+  title="Cycle theme (Light · Paper · Dark)"
+>
+  <!-- Precision Light: Sun -->
+  <svg
+    class="theme-icon theme-icon-light h-3.5 w-3.5"
+    viewBox="0 0 16 16"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.5"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+  >
+    <circle cx="8" cy="8" r="2.75" />
+    <path d="M8 1.75v1.5M8 12.75v1.5M1.75 8h1.5M12.75 8h1.5M3.58 3.58l1.06 1.06M11.36 11.36l1.06 1.06M12.42 3.58l-1.06 1.06M4.64 11.36l-1.06 1.06" />
+  </svg>
+
+  <!-- Warm Paper: Split contrast circle -->
+  <svg
+    class="theme-icon theme-icon-paper h-3.5 w-3.5"
+    viewBox="0 0 16 16"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.5"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+  >
+    <circle cx="8" cy="8" r="5.5" />
+    <path d="M8 2.5a5.5 5.5 0 0 1 0 11Z" fill="currentColor" stroke="none" />
+  </svg>
+
+  <!-- Precision Dark: Crescent Moon -->
+  <svg
+    class="theme-icon theme-icon-dark h-3.5 w-3.5"
+    viewBox="0 0 16 16"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.5"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+  >
+    <path d="M13.25 9.65A5.5 5.5 0 0 1 6.35 2.75a5.5 5.5 0 1 0 6.9 6.9Z" />
+  </svg>
+</button>
+
+<style>
+  .theme-icon {
+    display: none;
+  }
+  :global(html[data-theme="light"]) .theme-icon-light {
+    display: block;
+  }
+  :global(html[data-theme="paper"]) .theme-icon-paper,
+  :global(html:not([data-theme])) .theme-icon-paper {
+    display: block;
+  }
+  :global(html[data-theme="dark"]) .theme-icon-dark {
+    display: block;
+  }
+</style>
+
+<script>
+  import { cycleTheme, getCurrentTheme, getNextTheme, THEME_LABELS } from '@/scripts/theme';
+
+  function syncToggleLabels() {
+    const current = getCurrentTheme();
+    const next = getNextTheme(current);
+    const label = `Theme: ${THEME_LABELS[current]} — switch to ${THEME_LABELS[next]}`;
+    document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]').forEach((btn) => {
+      btn.setAttribute('aria-label', label);
+      btn.setAttribute('title', label);
+    });
+  }
+
+  function bindToggles() {
+    document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]').forEach((btn) => {
+      if (btn.dataset.bound === 'true') return;
+      btn.dataset.bound = 'true';
+      btn.addEventListener('click', () => {
+        cycleTheme();
+        syncToggleLabels();
+      });
+    });
+    syncToggleLabels();
+  }
+
+  bindToggles();
+  window.addEventListener('themechange', syncToggleLabels);
+</script>
