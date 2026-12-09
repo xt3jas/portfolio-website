@@ -1,0 +1,18 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="404" description="The requested page could not be found.">
+  <section class="py-12 space-y-5">
+    <h1 class="text-xl font-semibold">Page not found</h1>
+    <p class="text-[0.95rem] text-[var(--text-muted)] max-w-[52ch]">
+      That path does not exist here. If you followed a stale link, try starting from one of the main sections below.
+    </p>
+    <div class="flex flex-wrap items-center gap-x-5 gap-y-2 text-[0.9rem] pt-1">
+      <a href="/" class="link-editorial">Home</a>
+      <a href="/writing" class="link-editorial">Writing</a>
+      <a href="/projects" class="link-editorial">Projects</a>
+      <a href="/bookshelf" class="link-editorial">Bookshelf</a>
+    </div>
+  </section>
+</BaseLayout>
