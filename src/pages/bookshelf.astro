@@ -1,0 +1,237 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+
+const allBooks = await getCollection('bookshelf');
+const currentlyReading = allBooks.filter((b) => b.data.status === 'reading');
+const readBooks = allBooks
+  .filter((b) => b.data.status === 'read')
+  .sort((a, b) => (b.data.yearRead ?? 0) - (a.data.yearRead ?? 0));
+
+const categories = Array.from(new Set(readBooks.map((b) => b.data.category)));
+const recommendedCount = readBooks.filter((b) => b.data.recommended).length;
+---
+
+<BaseLayout
+  title="Bookshelf"
+  description="Books Tejas Shandilya is currently reading and recommends across systems, history, urbanism, and economics, with brief personal notes."
+>
+  <div class="space-y-10">
+    <header class="space-y-2.5">
+      <h1 class="text-[1.4rem] font-semibold tracking-[-0.025em] text-[var(--text)]">Bookshelf</h1>
+      <p class="text-[0.93rem] text-[var(--text-muted)] max-w-[58ch]">
+        What I am reading now and books I have finished across systems, history, urbanism, and
+        economics. Click any entry to read a brief note.
+      </p>
+    </header>
+
+    {currentlyReading.length > 0 && (
+      <section aria-labelledby="reading-now-heading" class="space-y-4">
+        <h2 id="reading-now-heading" class="text-[0.95rem] font-semibold text-[var(--text)]">
+          Currently Reading
+        </h2>
+        <ul class="divide-y divide-[var(--border)] border-t border-[var(--border)]">
+          {currentlyReading.map((book) => (
+            <li class="py-4 space-y-1.5">
+              <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                <div>
+                  <span class="text-[0.96rem] font-medium text-[var(--text)]">
+                    {book.data.title}
+                  </span>
+                  <span class="text-[0.88rem] text-[var(--text-muted)]">
+                    {' '}
+                    — {book.data.author}
+                  </span>
+                </div>
+                <span class="font-mono text-xs text-[var(--text-muted)]">
+                  {book.data.category}
+                </span>
+              </div>
+              <p class="text-[0.89rem] leading-[1.62] text-[var(--text-muted)]">
+                {book.data.review}
+              </p>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
+
+    {readBooks.length > 0 && (
+      <section aria-labelledby="read-heading" class="space-y-4">
+        <div class="flex flex-wrap items-baseline justify-between gap-4">
+          <h2 id="read-heading" class="text-[0.95rem] font-semibold text-[var(--text)]">
+            Read ({readBooks.length})
+          </h2>
+          <button
+            type="button"
+            data-books-toggle-all
+            class="link-quiet bg-transparent border-0 p-0 font-mono text-xs cursor-pointer"
+          >
+            Expand all notes
+          </button>
+        </div>
+
+        <div
+          class="flex flex-wrap items-center gap-1.5"
+          role="group"
+          aria-label="Filter books by category"
+        >
+          <button
+            type="button"
+            data-book-filter="all"
+            aria-pressed="true"
+            class="book-pill is-active rounded-full border border-[var(--border)] px-3 py-1 font-mono text-xs transition-colors cursor-pointer"
+          >
+            All ({readBooks.length})
+          </button>
+          {recommendedCount > 0 && (
+            <button
+              type="button"
+              data-book-filter="recommended"
+              aria-pressed="false"
+              class="book-pill inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] px-3 py-1 font-mono text-xs transition-colors cursor-pointer"
+            >
+              <svg
+                class="h-3 w-3 text-[var(--accent)]"
+                viewBox="0 0 16 16"
+                fill="currentColor"
+                aria-hidden="true"
+              >
+                <path d="M8 1.5l1.9 4.1 4.5.5-3.3 3.1.9 4.4L8 11.4 4 13.6l.9-4.4-3.3-3.1 4.5-.5L8 1.5z" />
+              </svg>
+              <span>Recommended ({recommendedCount})</span>
+            </button>
+          )}
+          {categories.map((cat) => (
+            <button
+              type="button"
+              data-book-filter={cat}
+              aria-pressed="false"
+              class="book-pill rounded-full border border-[var(--border)] px-3 py-1 font-mono text-xs transition-colors cursor-pointer"
+            >
+              {cat}
+            </button>
+          ))}
+        </div>
+
+        <ul class="divide-y divide-[var(--border)] border-t border-[var(--border)]">
+          {readBooks.map((book) => (
+            <li
+              data-book-item
+              data-category={book.data.category}
+              data-recommended={String(book.data.recommended)}
+            >
+              <details class="book-details group py-3.5">
+                <summary class="flex items-baseline justify-between gap-4 cursor-pointer list-none select-none">
+                  <div class="flex items-baseline gap-2 min-w-0">
+                    <svg
+                      class="book-chevron h-3 w-3 shrink-0 text-[var(--text-muted)] transition-transform duration-150 translate-y-[1px]"
+                      viewBox="0 0 12 12"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.5"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M4.25 2.75 7.75 6l-3.5 3.25" />
+                    </svg>
+                    <div class="min-w-0">
+                      <span class="text-[0.94rem] font-medium text-[var(--text)] group-hover:text-[var(--accent)] transition-colors">
+                        {book.data.title}
+                      </span>
+                      <span class="text-[0.87rem] text-[var(--text-muted)]">
+                        {' '}
+                        — {book.data.author}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div class="flex items-center gap-2 font-mono text-xs text-[var(--text-muted)] shrink-0">
+                    {book.data.recommended && (
+                      <span class="inline-flex items-center" title="Recommended">
+                        <svg
+                          class="h-3 w-3 text-[var(--accent)]"
+                          viewBox="0 0 16 16"
+                          fill="currentColor"
+                          aria-label="Recommended"
+                        >
+                          <path d="M8 1.5l1.9 4.1 4.5.5-3.3 3.1.9 4.4L8 11.4 4 13.6l.9-4.4-3.3-3.1 4.5-.5L8 1.5z" />
+                        </svg>
+                      </span>
+                    )}
+                    <span class="hidden sm:inline">{book.data.category}</span>
+                    {book.data.yearRead && (
+                      <span class="tabular-nums">{book.data.yearRead}</span>
+                    )}
+                  </div>
+                </summary>
+
+                <p class="mt-2.5 pl-5 text-[0.89rem] leading-[1.64] text-[var(--text-muted)]">
+                  {book.data.review}
+                </p>
+              </details>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
+  </div>
+</BaseLayout>
+
+<style>
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  .book-details[open] .book-chevron {
+    transform: rotate(90deg);
+  }
+  .book-pill {
+    color: var(--text-muted);
+    background-color: transparent;
+  }
+  .book-pill:hover {
+    color: var(--text);
+    border-color: var(--text-muted);
+  }
+  .book-pill.is-active {
+    color: var(--accent);
+    border-color: var(--accent);
+    background-color: var(--accent-soft);
+  }
+</style>
+
+<script>
+  const filterButtons = document.querySelectorAll<HTMLButtonElement>('[data-book-filter]');
+  const bookItems = document.querySelectorAll<HTMLLIElement>('[data-book-item]');
+  const toggleAllBtn = document.querySelector<HTMLButtonElement>('[data-books-toggle-all]');
+
+  filterButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const selected = btn.dataset.bookFilter ?? 'all';
+      filterButtons.forEach((b) => {
+        const active = b.dataset.bookFilter === selected;
+        b.classList.toggle('is-active', active);
+        b.setAttribute('aria-pressed', String(active));
+      });
+      bookItems.forEach((item) => {
+        const match =
+          selected === 'all' ||
+          (selected === 'recommended' && item.dataset.recommended === 'true') ||
+          item.dataset.category === selected;
+        item.hidden = !match;
+      });
+    });
+  });
+
+  if (toggleAllBtn) {
+    let expanded = false;
+    toggleAllBtn.addEventListener('click', () => {
+      expanded = !expanded;
+      document.querySelectorAll<HTMLDetailsElement>('.book-details').forEach((d) => {
+        d.open = expanded;
+      });
+      toggleAllBtn.textContent = expanded ? 'Collapse all notes' : 'Expand all notes';
+    });
+  }
+</script>
