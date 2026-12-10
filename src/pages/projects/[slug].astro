@@ -1,0 +1,78 @@
+---
+import { getCollection, render } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+
+export async function getStaticPaths() {
+  const projects = await getCollection('projects', ({ data }) => data.hasWriteup);
+  return projects.map((project) => ({
+    params: { slug: project.id },
+    props: { project },
+  }));
+}
+
+const { project } = Astro.props;
+const { Content } = await render(project);
+---
+
+<BaseLayout title={project.data.title} description={project.data.tagline} ogType="article">
+  <article class="space-y-8">
+    <div class="space-y-4">
+      <a href="/projects" class="link-quiet inline-flex items-center gap-1.5 font-mono text-xs">
+        <span aria-hidden="true">←</span>
+        <span>Projects</span>
+      </a>
+
+      <header class="space-y-3">
+        <h1 class="text-[1.5rem] sm:text-[1.65rem] font-semibold leading-tight tracking-[-0.025em]">
+          {project.data.title}
+        </h1>
+        <p class="text-[0.98rem] leading-[1.65] text-[var(--text-muted)]">
+          {project.data.tagline}
+        </p>
+
+        <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-y border-[var(--border)] py-3 font-mono text-xs text-[var(--text-muted)]">
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span class="tabular-nums">{project.data.year}</span>
+            <span aria-hidden="true">·</span>
+            <span>{project.data.stack.join(', ')}</span>
+          </div>
+
+          {(project.data.repoUrl || project.data.liveUrl) && (
+            <div class="flex items-center gap-4">
+              {project.data.repoUrl && (
+                <a
+                  href={project.data.repoUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="link-editorial"
+                >
+                  Source ↗
+                </a>
+              )}
+              {project.data.liveUrl && (
+                <a
+                  href={project.data.liveUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="link-editorial"
+                >
+                  Live ↗
+                </a>
+              )}
+            </div>
+          )}
+        </div>
+      </header>
+    </div>
+
+    <div class="editorial-prose">
+      <Content />
+    </div>
+
+    <div class="border-t border-[var(--border)] pt-6">
+      <a href="/projects" class="link-quiet font-mono text-xs">
+        ← Back to all projects
+      </a>
+    </div>
+  </article>
+</BaseLayout>
