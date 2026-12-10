@@ -13,7 +13,7 @@ const siteUrl = (Astro.site?.toString() ?? SITE.url).replace(/\/$/, '');
   data-gpg-fingerprint={SITE.gpg.fingerprint}
   data-resume-path={SITE.resumePath}
   aria-label="Search site and quick actions"
-  class="cmdk-dialog m-auto mt-[12vh] w-[min(92vw,560px)] rounded-xl border border-[var(--border)] bg-[var(--surface-elevated)] p-0 text-[var(--text)]"
+  class="cmdk-dialog m-auto mt-[8vh] sm:mt-[12vh] w-[min(92vw,560px)] rounded-xl border border-[var(--border)] bg-[var(--surface-elevated)] p-0 text-[var(--text)]"
 >
   <div class="flex items-center gap-2.5 border-b border-[var(--border)] px-3.5 py-3">
     <svg
@@ -31,7 +31,7 @@ const siteUrl = (Astro.site?.toString() ?? SITE.url).replace(/\/$/, '');
     </svg>
     <input
       id="cmdk-input"
-      type="search"
+      type="text"
       role="combobox"
       aria-expanded="true"
       aria-controls="cmdk-list"
@@ -54,7 +54,7 @@ const siteUrl = (Astro.site?.toString() ?? SITE.url).replace(/\/$/, '');
   ></div>
 
   <div class="flex items-center justify-between border-t border-[var(--border)] bg-[var(--surface)] px-3.5 py-2 font-mono text-[0.72rem] text-[var(--text-muted)]">
-    <span id="cmdk-status">↑↓ navigate · ↵ select · esc close</span>
+    <span id="cmdk-status" role="status" aria-live="polite">↑↓ navigate · ↵ select · esc close</span>
     <span>⌘K</span>
   </div>
 </dialog>

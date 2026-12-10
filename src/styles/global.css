@@ -162,6 +162,7 @@ time,
   line-height: 1.35;
   margin-top: 2.5rem;
   margin-bottom: 0.75rem;
+  scroll-margin-top: 2rem;
 }
 
 .editorial-prose h3 {
@@ -170,6 +171,7 @@ time,
   line-height: 1.4;
   margin-top: 1.85rem;
   margin-bottom: 0.5rem;
+  scroll-margin-top: 2rem;
 }
 
 .editorial-prose p {
@@ -323,5 +325,20 @@ html[data-theme="dark"] .astro-code span {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  html,
+  body {
+    background: #ffffff !important;
+    color: #111113 !important;
+  }
+
+  [data-theme-toggle],
+  [data-cmdk-trigger],
+  [data-copy-markdown],
+  #cmdk-dialog {
+    display: none !important;
   }
 }
