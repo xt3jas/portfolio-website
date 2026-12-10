@@ -1,0 +1,149 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { estimateReadingTime, formatShortDate } from '@/utils/readingTime';
+
+const posts = (await getCollection('writing', ({ data }) => !data.draft)).sort(
+  (a, b) => b.data.publishedAt.valueOf() - a.data.publishedAt.valueOf(),
+);
+
+const availableTags = Array.from(
+  new Set(posts.flatMap((post) => post.data.tags)),
+);
+
+const yearsMap = new Map<number, typeof posts>();
+for (const post of posts) {
+  const year = post.data.publishedAt.getUTCFullYear();
+  const list = yearsMap.get(year) ?? [];
+  list.push(post);
+  yearsMap.set(year, list);
+}
+const groupedByYear = Array.from(yearsMap.entries()).sort((a, b) => b[0] - a[0]);
+---
+
+<BaseLayout
+  title="Writing"
+  description="Architectural essays, systems notes, hardware explorations, and writing on history, urbanism, and economics."
+>
+  <div class="space-y-9">
+    <header class="space-y-2.5">
+      <div class="flex flex-wrap items-baseline justify-between gap-4">
+        <h1 class="text-[1.4rem] font-semibold tracking-[-0.025em] text-[var(--text)]">Writing</h1>
+        <a href="/rss.xml" class="link-quiet font-mono text-xs">RSS feed →</a>
+      </div>
+      <p class="text-[0.93rem] text-[var(--text-muted)] max-w-[58ch]">
+        Technical essays, architectural breakdowns with diagrams, and occasional notes outside
+        software.
+      </p>
+    </header>
+
+    {availableTags.length > 1 && (
+      <div
+        class="flex flex-wrap items-center gap-1.5"
+        role="group"
+        aria-label="Filter writing by topic"
+      >
+        <button
+          type="button"
+          data-writing-filter="all"
+          aria-pressed="true"
+          class="filter-pill is-active rounded-full border border-[var(--border)] px-3 py-1 font-mono text-xs transition-colors cursor-pointer"
+        >
+          All ({posts.length})
+        </button>
+        {availableTags.map((tag) => (
+          <button
+            type="button"
+            data-writing-filter={tag}
+            aria-pressed="false"
+            class="filter-pill rounded-full border border-[var(--border)] px-3 py-1 font-mono text-xs transition-colors cursor-pointer"
+          >
+            {tag}
+          </button>
+        ))}
+      </div>
+    )}
+
+    <div class="space-y-10" data-writing-list>
+      {groupedByYear.map(([year, yearPosts]) => (
+        <section data-year-group class="space-y-3">
+          <h2 class="font-mono text-xs font-medium tabular-nums text-[var(--text-muted)]">
+            {year}
+          </h2>
+          <ul class="divide-y divide-[var(--border)] border-t border-[var(--border)]">
+            {yearPosts.map((post) => (
+              <li
+                data-writing-item
+                data-tags={post.data.tags.join('|')}
+                class="py-4"
+              >
+                <a href={`/writing/${post.id}`} class="group block space-y-1 no-underline">
+                  <div class="flex flex-wrap sm:flex-nowrap items-baseline justify-between gap-x-6 gap-y-0.5">
+                    <span class="text-[0.97rem] font-medium text-[var(--text)] group-hover:text-[var(--accent)] transition-colors">
+                      {post.data.title}
+                    </span>
+                    <span class="font-mono text-xs tabular-nums text-[var(--text-muted)] shrink-0">
+                      {formatShortDate(post.data.publishedAt)} · {estimateReadingTime(post.body ?? '')}
+                    </span>
+                  </div>
+                  <p class="text-[0.89rem] leading-[1.6] text-[var(--text-muted)]">
+                    {post.data.description}
+                  </p>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  </div>
+</BaseLayout>
+
+<style>
+  .filter-pill {
+    color: var(--text-muted);
+    background-color: transparent;
+  }
+  .filter-pill:hover {
+    color: var(--text);
+    border-color: var(--text-muted);
+  }
+  .filter-pill.is-active {
+    color: var(--accent);
+    border-color: var(--accent);
+    background-color: var(--accent-soft);
+  }
+</style>
+
+<script>
+  const buttons = document.querySelectorAll<HTMLButtonElement>('[data-writing-filter]');
+  const items = document.querySelectorAll<HTMLLIElement>('[data-writing-item]');
+  const groups = document.querySelectorAll<HTMLElement>('[data-year-group]');
+
+  function applyFilter(selected: string) {
+    buttons.forEach((btn) => {
+      const active = btn.dataset.writingFilter === selected;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', String(active));
+    });
+
+    items.forEach((item) => {
+      const tags = (item.dataset.tags ?? '').split('|');
+      const visible = selected === 'all' || tags.includes(selected);
+      item.hidden = !visible;
+    });
+
+    groups.forEach((group) => {
+      const hasVisible = Array.from(
+        group.querySelectorAll<HTMLLIElement>('[data-writing-item]'),
+      ).some((el) => !el.hidden);
+      group.hidden = !hasVisible;
+    });
+  }
+
+  buttons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      applyFilter(btn.dataset.writingFilter ?? 'all');
+    });
+  });
+</script>
