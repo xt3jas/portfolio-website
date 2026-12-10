@@ -1,0 +1,23 @@
+---
+title: "Hermes"
+tagline: "Decentralized, offline-first P2P messaging backend in Rust, libp2p, SQLite, and Tokio."
+category: "Software & Systems"
+stack: ["Rust", "libp2p", "SQLite", "Tokio"]
+year: "2026"
+featured: true
+order: 2
+hasWriteup: true
+---
+
+import Callout from '@/components/mdx/Callout.astro';
+
+<Callout label="Scaffold Note">
+  Expand this draft with protocol diagrams, delivery-state guarantees, and your repository link (`repoUrl`) when ready.
+</Callout>
+
+Hermes is a decentralized, offline-first peer-to-peer messaging backend written in **Rust** on top of **libp2p** and **Tokio**, decoupling local message durability from live peer availability across intermittent connections.
+
+## Core Engineering Highlights
+
+- **Offline-first durability:** SQLite-backed local storage preserves message state cleanly across peer disconnects and temporary network partitions.
+- **Async persistence & delivery coordination:** Tokio-driven asynchronous persistence and delivery workflows coordinate concurrent peer communication without dropping in-flight state.

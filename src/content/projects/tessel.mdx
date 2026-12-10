@@ -1,0 +1,64 @@
+---
+title: "Tessel"
+tagline: "Local-first desktop knowledge base and interactive force-directed Knowledge Graph in Rust, Tauri 2, and SQLite."
+category: "Software & Systems"
+stack: ["Rust", "Tauri 2", "TypeScript", "React 19", "SQLite FTS5", "HTML5 Canvas", "Zod"]
+year: "2026"
+featured: true
+order: 1
+hasWriteup: true
+---
+
+import Diagram from '@/components/mdx/Diagram.astro';
+import Callout from '@/components/mdx/Callout.astro';
+
+<Callout label="Scaffold Note">
+  Replace or expand this draft with your final architectural notes, benchmarks, and repository URL in frontmatter (`repoUrl` / `liveUrl`).
+</Callout>
+
+Tessel is a local-first desktop knowledge base built with **Tauri 2 (Rust)** and **React 19** that connects saved bookmarks, topics, semantic tags, and authors inside a single SQLite WAL store—mirrored atomically to an Obsidian Vault with YAML frontmatter and `[[wikilinks]]`.
+
+<Diagram
+  figure="01"
+  title="Tessel Hybrid Retrieval & Graph Pipeline"
+  meta="Rust · SQLite WAL · HTML5 Canvas"
+  caption="Lexical FTS5 ranks and f32 cosine similarity ranks fuse via Reciprocal Rank Fusion (RRF) inside Rust before feeding the custom force-directed Canvas graph."
+  breakout={true}
+>
+  <svg viewBox="0 0 640 132" class="w-full min-w-[520px] h-auto" role="img" aria-label="Tessel hybrid search and knowledge graph pipeline">
+    <defs>
+      <marker id="tessel-arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+        <path class="svg-arrow" d="M0,0.5 L6.5,3.5 L0,6.5 Z" />
+      </marker>
+    </defs>
+
+    <rect class="svg-node" x="8" y="46" width="104" height="40" rx="6" />
+    <text class="svg-text" x="60" y="70" text-anchor="middle" font-size="12">Local Query</text>
+
+    <path class="svg-line" d="M112,58 L160,32" marker-end="url(#tessel-arrow)" />
+    <path class="svg-line" d="M112,74 L160,100" marker-end="url(#tessel-arrow)" />
+
+    <rect class="svg-node" x="164" y="12" width="144" height="40" rx="6" />
+    <text class="svg-text" x="236" y="36" text-anchor="middle" font-size="12">SQLite FTS5</text>
+
+    <rect class="svg-node" x="164" y="80" width="144" height="40" rx="6" />
+    <text class="svg-text" x="236" y="104" text-anchor="middle" font-size="12">f32 Cosine Sim</text>
+
+    <path class="svg-line" d="M308,32 L358,58" marker-end="url(#tessel-arrow)" />
+    <path class="svg-line" d="M308,100 L358,74" marker-end="url(#tessel-arrow)" />
+
+    <rect class="svg-node-accent" x="362" y="46" width="108" height="40" rx="6" />
+    <text class="svg-text-accent" x="416" y="70" text-anchor="middle" font-size="12">RRF Fusion</text>
+
+    <path class="svg-line" d="M470,66 L508,66" marker-end="url(#tessel-arrow)" />
+
+    <rect class="svg-node" x="512" y="46" width="120" height="40" rx="6" />
+    <text class="svg-text" x="572" y="70" text-anchor="middle" font-size="12">Canvas Graph</text>
+  </svg>
+</Diagram>
+
+## Core Engineering Highlights
+
+- **Hybrid local search without an external vector DB:** Combines SQLite WAL + FTS5 lexical search with raw `f32` vector cosine similarity fused via Reciprocal Rank Fusion (RRF).
+- **Custom HTML5 Canvas physics engine:** Implements Coulomb repulsion and Hooke spring forces, degree-scaled nodes, and smooth pan/zoom hit-testing.
+- **Security & local-first sync primitives:** OS Keychain secret storage, Zod-validated BYOK LLM/Ollama classification, pluggable X ingestion, and PBKDF2 / AES-256-GCM E2EE sync primitives.

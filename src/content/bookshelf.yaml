@@ -1,0 +1,39 @@
+# Starter Bookshelf Scaffold
+# Replace these entries with the books you are actually reading and recommend,
+# along with your own brief 1-3 sentence personal notes.
+# Valid categories: "Systems & Tech", "History", "Urbanism", "Economics", "Other"
+
+- id: seeing-like-a-state
+  title: Seeing Like a State
+  author: James C. Scott
+  status: reading
+  recommended: true
+  category: Urbanism
+  review: Starter placeholder — swap with your own brief note on legibility, top-down planning, and how cities actually work.
+
+- id: designing-data-intensive-applications
+  title: Designing Data-Intensive Applications
+  author: Martin Kleppmann
+  status: read
+  recommended: true
+  category: Systems & Tech
+  yearRead: 2025
+  review: Starter placeholder — swap with your own takeaway on storage engines, replication, and distributed consensus.
+
+- id: the-death-and-life-of-great-american-cities
+  title: The Death and Life of Great American Cities
+  author: Jane Jacobs
+  status: read
+  recommended: true
+  category: Urbanism
+  yearRead: 2025
+  review: Starter placeholder — swap with your own brief note on mixed-use neighborhoods and street-level urban geometry.
+
+- id: why-nations-fail
+  title: Why Nations Fail
+  author: Daron Acemoglu & James A. Robinson
+  status: read
+  recommended: false
+  category: Economics
+  yearRead: 2024
+  review: Starter placeholder — swap with your own brief note on extractive vs. inclusive institutions.

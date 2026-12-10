@@ -1,0 +1,93 @@
+---
+title: "Hybrid FTS5 and f32 Vector Search in Rust Without a Vector Database"
+description: "Fusing SQLite FTS5 lexical ranking with local f32 cosine similarity via Reciprocal Rank Fusion inside Tessel."
+publishedAt: 2026-11-12
+tags: ["Systems & AI"]
+draft: false
+featured: true
+---
+
+import Diagram from '@/components/mdx/Diagram.astro';
+import Callout from '@/components/mdx/Callout.astro';
+
+<Callout label="Editable Draft Scaffold">
+  This is a starter architectural essay demonstrating Shiki dual-theme code blocks and theme-aware inline SVG diagrams. Replace or expand it with your own write-up and measured benchmarks before launch.
+</Callout>
+
+Local-first desktop software has a different constraint profile than cloud search: you cannot ask a user to run a separate vector database daemon just to search a few thousand saved bookmarks and notes. Inside **Tessel**, everything lives in a single **SQLite WAL** file accessed from Rust.
+
+## Why Hybrid Search Beats Either Signal Alone
+
+Pure lexical search (BM25 over SQLite `FTS5`) is exact when you remember an identifier, crate name, or author handle—but fails when you remember only the concept. Pure dense vector search captures semantics, but frequently misses exact acronyms and proper nouns.
+
+Running both passes locally and merging their ranked lists via **Reciprocal Rank Fusion (RRF)** gives predictable behavior without calibrating raw BM25 scores against cosine similarities.
+
+<Diagram
+  figure="01"
+  title="Local Hybrid Search Dataflow"
+  meta="SQLite WAL · FTS5 · RRF (k = 60)"
+  caption="Both lexical and dense candidates resolve inside the same Rust process, keeping serialization overhead near zero."
+  breakout={true}
+>
+  <svg viewBox="0 0 640 144" class="w-full min-w-[520px] h-auto" role="img" aria-label="Hybrid FTS5 and vector search RRF pipeline">
+    <defs>
+      <marker id="essay-arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+        <path class="svg-arrow" d="M0,0.5 L6.5,3.5 L0,6.5 Z" />
+      </marker>
+    </defs>
+
+    <rect class="svg-node" x="8" y="52" width="110" height="40" rx="6" />
+    <text class="svg-text" x="63" y="76" text-anchor="middle" font-size="12">User Query</text>
+
+    <path class="svg-line" d="M118,64 L168,36" marker-end="url(#essay-arrow)" />
+    <path class="svg-line" d="M118,80 L168,108" marker-end="url(#essay-arrow)" />
+
+    <rect class="svg-node" x="172" y="16" width="152" height="40" rx="6" />
+    <text class="svg-text" x="248" y="40" text-anchor="middle" font-size="12">FTS5 BM25 Rank</text>
+
+    <rect class="svg-node" x="172" y="88" width="152" height="40" rx="6" />
+    <text class="svg-text" x="248" y="112" text-anchor="middle" font-size="12">f32 Cosine Scan</text>
+
+    <path class="svg-line" d="M324,36 L376,64" marker-end="url(#essay-arrow)" />
+    <path class="svg-line" d="M324,108 L376,80" marker-end="url(#essay-arrow)" />
+
+    <rect class="svg-node-accent" x="380" y="52" width="112" height="40" rx="6" />
+    <text class="svg-text-accent" x="436" y="76" text-anchor="middle" font-size="12">RRF (k=60)</text>
+
+    <path class="svg-line" d="M492,72 L526,72" marker-end="url(#essay-arrow)" />
+
+    <rect class="svg-node" x="530" y="52" width="102" height="40" rx="6" />
+    <text class="svg-text" x="581" y="76" text-anchor="middle" font-size="12">Top-K Docs</text>
+  </svg>
+</Diagram>
+
+## Reciprocal Rank Fusion in Rust
+
+RRF only needs the 1-indexed rank position from each retrieval list, making the fusion step trivial to test and reason about:
+
+```rust
+use std::collections::HashMap;
+
+const RRF_K: f32 = 60.0;
+
+pub fn fuse_rrf(lexical_ids: &[i64], vector_ids: &[i64]) -> Vec<(i64, f32)> {
+    let mut scores: HashMap<i64, f32> = HashMap::new();
+
+    for (rank, &doc_id) in lexical_ids.iter().enumerate() {
+        *scores.entry(doc_id).or_default() += 1.0 / (RRF_K + (rank + 1) as f32);
+    }
+
+    for (rank, &doc_id) in vector_ids.iter().enumerate() {
+        *scores.entry(doc_id).or_default() += 1.0 / (RRF_K + (rank + 1) as f32);
+    }
+
+    let mut ranked: Vec<(i64, f32)> = scores.into_iter().collect();
+    ranked.sort_by(|a, b| b.1.total_cmp(&a.1));
+    ranked
+}
+```
+
+## Trade-Offs Worth Documenting
+
+- **Linear `f32` scans stay fast longer than people expect:** For tens of thousands of personal notes, a contiguous `f32` scan in Rust avoids index-build complexity and keeps writes atomic inside SQLite WAL.
+- **When to upgrade:** Once a corpus grows past the low hundreds of thousands of documents, an approximate index (HNSW or IVF) becomes worthwhile—at the cost of extra memory and synchronization complexity.
