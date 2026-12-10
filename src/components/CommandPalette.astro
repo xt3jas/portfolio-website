@@ -1,0 +1,173 @@
+---
+import { SITE } from '@/data/site';
+
+// Accessible native <dialog> ⌘K command palette.
+// Zero search index fetch or MiniSearch import until opened.
+const siteUrl = (Astro.site?.toString() ?? SITE.url).replace(/\/$/, '');
+---
+
+<dialog
+  id="cmdk-dialog"
+  data-site-url={siteUrl}
+  data-email={SITE.email}
+  data-gpg-fingerprint={SITE.gpg.fingerprint}
+  data-resume-path={SITE.resumePath}
+  aria-label="Search site and quick actions"
+  class="cmdk-dialog m-auto mt-[12vh] w-[min(92vw,560px)] rounded-xl border border-[var(--border)] bg-[var(--surface-elevated)] p-0 text-[var(--text)]"
+>
+  <div class="flex items-center gap-2.5 border-b border-[var(--border)] px-3.5 py-3">
+    <svg
+      class="h-4 w-4 shrink-0 text-[var(--text-muted)]"
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.5"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <circle cx="7.25" cy="7.25" r="4.75" />
+      <path d="m13.5 13.5-2.9-2.9" />
+    </svg>
+    <input
+      id="cmdk-input"
+      type="search"
+      role="combobox"
+      aria-expanded="true"
+      aria-controls="cmdk-list"
+      aria-autocomplete="list"
+      autocomplete="off"
+      spellcheck="false"
+      placeholder="Search writing, projects, books, or actions…"
+      class="w-full bg-transparent text-[0.92rem] text-[var(--text)] placeholder:text-[var(--text-muted)] focus:outline-none"
+    />
+    <kbd class="hidden sm:inline-block rounded border border-[var(--border)] px-1.5 py-0.5 font-mono text-[0.68rem] text-[var(--text-muted)]">
+      ESC
+    </kbd>
+  </div>
+
+  <div
+    id="cmdk-list"
+    role="listbox"
+    aria-label="Search results"
+    class="max-h-[min(56vh,380px)] overflow-y-auto py-1.5"
+  ></div>
+
+  <div class="flex items-center justify-between border-t border-[var(--border)] bg-[var(--surface)] px-3.5 py-2 font-mono text-[0.72rem] text-[var(--text-muted)]">
+    <span id="cmdk-status">↑↓ navigate · ↵ select · esc close</span>
+    <span>⌘K</span>
+  </div>
+</dialog>
+
+<style>
+  .cmdk-dialog::backdrop {
+    background-color: rgba(17, 17, 19, 0.44);
+  }
+
+  .cmdk-dialog:not([open]) {
+    display: none;
+  }
+
+  :global(.cmdk-option.is-active) {
+    background-color: var(--accent-soft);
+  }
+
+  :global(.cmdk-option.is-active) > div > div:first-child {
+    color: var(--accent);
+  }
+</style>
+
+<script>
+  import { initCommandPalette } from '@/scripts/cmdk';
+  import { cycleTheme, THEME_LABELS } from '@/scripts/theme';
+
+  const dialog = document.getElementById('cmdk-dialog') as HTMLDialogElement | null;
+  const siteUrl = dialog?.dataset.siteUrl ?? '';
+  const email = dialog?.dataset.email ?? '';
+  const gpgFingerprint = dialog?.dataset.gpgFingerprint ?? '';
+  const resumePath = dialog?.dataset.resumePath ?? '/resume.pdf';
+
+  const llmsFullUrl = `${siteUrl}/llms-full.txt`;
+  const aiContextPrompt = `Read Tejas Shandilya's full website context at ${llmsFullUrl} and answer my questions about his systems, AI infrastructure work, projects, essays, and bookshelf.`;
+
+  initCommandPalette({
+    getActions: ({ close, notify }) => [
+      {
+        id: 'action:ask-claude',
+        group: 'AI & Actions',
+        title: "Ask Claude about Tejas's site",
+        subtitle: 'Opens Claude with /llms-full.txt context pre-loaded',
+        keywords: 'ai llm claude chat question context llms.txt',
+        href: `https://claude.ai/new?q=${encodeURIComponent(aiContextPrompt)}`,
+        external: true,
+      },
+      {
+        id: 'action:ask-chatgpt',
+        group: 'AI & Actions',
+        title: "Ask ChatGPT about Tejas's site",
+        subtitle: 'Opens ChatGPT with /llms-full.txt context pre-loaded',
+        keywords: 'ai llm chatgpt openai chat question context llms.txt',
+        href: `https://chatgpt.com/?q=${encodeURIComponent(aiContextPrompt)}`,
+        external: true,
+      },
+      {
+        id: 'action:cycle-theme',
+        group: 'AI & Actions',
+        title: 'Cycle color theme',
+        subtitle: 'Precision Light → Warm Paper → Precision Dark',
+        keywords: 'theme dark light paper appearance color mode',
+        onSelect: () => {
+          const next = cycleTheme();
+          notify(`Switched to ${THEME_LABELS[next]}`);
+        },
+      },
+      {
+        id: 'action:resume',
+        group: 'AI & Actions',
+        title: 'Open Resume (PDF)',
+        subtitle: 'Opens resume in a new browser tab',
+        keywords: 'cv resume pdf experience hiring',
+        href: resumePath,
+        external: true,
+      },
+      {
+        id: 'action:copy-email',
+        group: 'AI & Actions',
+        title: 'Copy email address',
+        subtitle: email,
+        keywords: 'contact mail email copy',
+        onSelect: async () => {
+          try {
+            await navigator.clipboard.writeText(email);
+            notify('Copied email address');
+          } catch {
+            notify('Clipboard unavailable');
+          }
+        },
+      },
+      {
+        id: 'action:copy-gpg',
+        group: 'AI & Actions',
+        title: 'Copy GPG fingerprint',
+        subtitle: gpgFingerprint,
+        keywords: 'gpg pgp key fingerprint security copy',
+        onSelect: async () => {
+          try {
+            await navigator.clipboard.writeText(gpgFingerprint);
+            notify('Copied GPG fingerprint');
+          } catch {
+            notify('Clipboard unavailable');
+          }
+        },
+      },
+      {
+        id: 'action:close',
+        group: 'AI & Actions',
+        title: 'Close palette',
+        subtitle: 'Dismiss command dialog',
+        keywords: 'exit dismiss',
+        onSelect: () => close(),
+      },
+    ],
+  });
+</script>
