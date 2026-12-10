@@ -1,16 +1,214 @@
 ---
+import { getCollection } from 'astro:content';
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import { SITE } from '@/data/site';
+import { formatShortDate } from '@/utils/readingTime';
+
+const allProjects = (await getCollection('projects')).sort((a, b) => a.data.order - b.data.order);
+const featuredProjects = allProjects.filter((p) => p.data.featured).slice(0, 4);
+const homeProjects = featuredProjects.length > 0 ? featuredProjects : allProjects.slice(0, 4);
+
+const publishedWriting = (await getCollection('writing', ({ data }) => !data.draft)).sort(
+  (a, b) => b.data.publishedAt.valueOf() - a.data.publishedAt.valueOf(),
+);
+const recentWriting = publishedWriting.slice(0, 4);
+
+const books = await getCollection('bookshelf');
+const currentlyReading = books.find((b) => b.data.status === 'reading');
+const recommendedPick = books.find((b) => b.data.status === 'read' && b.data.recommended);
+const bookshelfPeek = [currentlyReading, recommendedPick].filter(
+  (item): item is NonNullable<typeof item> => Boolean(item),
+);
 ---
 
 <BaseLayout>
-  <section class="py-6 space-y-4">
-    <p class="text-[0.97rem] leading-[1.72]">
-      I build <span class="accent-italic">low-latency systems</span>, inference infrastructure, and
-      local-first software.
-    </p>
-    <p class="text-sm text-[var(--text-muted)]">
-      Design system &amp; 3-state theme shell active — content collections and full routes arrive in
-      PR #3 and PR #4.
-    </p>
-  </section>
+  <div class="space-y-12 sm:space-y-14">
+    <!-- Concise Bio Hero -->
+    <section aria-label="Introduction" class="space-y-3.5 pt-1">
+      <p class="text-[1.015rem] leading-[1.72] text-[var(--text)]">
+        I build <span class="accent-italic">low-latency systems</span>, inference infrastructure,
+        and local-first software. Currently working on voice-AI serving, GPU traffic routing, and
+        persistent personal agents at <strong class="font-medium text-[var(--text)]">Rumik.ai</strong>;
+        co-founded <a href="/projects/lawmentum" class="link-editorial">Lawmentum</a> for Indian
+        case-law retrieval.
+      </p>
+      <p class="text-[0.92rem] leading-[1.68] text-[var(--text-muted)]">
+        Studying Electronics &amp; Instrumentation at VIT. Outside software, I tinker with hardware
+        and read widely on history, urbanism, and economics.
+      </p>
+    </section>
+
+    <!-- Experience -->
+    <section aria-labelledby="experience-heading" class="space-y-4">
+      <div class="flex items-baseline justify-between gap-4">
+        <h2 id="experience-heading" class="text-[0.95rem] font-semibold text-[var(--text)]">
+          Experience
+        </h2>
+        <a
+          href={SITE.resumePath}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="link-quiet font-mono text-xs inline-flex items-center gap-1"
+        >
+          <span>Resume PDF</span>
+          <svg
+            class="h-3 w-3 opacity-75"
+            viewBox="0 0 12 12"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.35"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M3.5 8.5 8.5 3.5M4.5 3.5h4v4" />
+          </svg>
+        </a>
+      </div>
+
+      <ul class="divide-y divide-[var(--border)] border-t border-[var(--border)]">
+        {SITE.experience.map((item) => (
+          <li class="py-3.5 space-y-1">
+            <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5">
+              <div class="flex flex-wrap items-baseline gap-x-2">
+                <span class="text-[0.93rem] font-medium text-[var(--text)]">{item.org}</span>
+                <span class="text-[0.86rem] text-[var(--text-muted)]">{item.role}</span>
+              </div>
+              <span class="font-mono text-xs tabular-nums text-[var(--text-muted)]">
+                {item.period}
+              </span>
+            </div>
+            <p class="text-[0.88rem] leading-[1.6] text-[var(--text-muted)]">{item.summary}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <!-- Selected Work -->
+    {homeProjects.length > 0 && (
+      <section aria-labelledby="projects-heading" class="space-y-4">
+        <div class="flex items-baseline justify-between gap-4">
+          <h2 id="projects-heading" class="text-[0.95rem] font-semibold text-[var(--text)]">
+            Selected Work
+          </h2>
+          <a href="/projects" class="link-quiet font-mono text-xs">
+            All {allProjects.length} projects →
+          </a>
+        </div>
+
+        <ul class="divide-y divide-[var(--border)] border-t border-[var(--border)]">
+          {homeProjects.map((project) => {
+            const href = project.data.hasWriteup
+              ? `/projects/${project.id}`
+              : (project.data.repoUrl ?? project.data.liveUrl ?? '/projects');
+            const isExternal = !project.data.hasWriteup && href.startsWith('http');
+            return (
+              <li class="py-3.5">
+                <a
+                  href={href}
+                  target={isExternal ? '_blank' : undefined}
+                  rel={isExternal ? 'noopener noreferrer' : undefined}
+                  class="group block no-underline"
+                >
+                  <div class="flex items-baseline justify-between gap-4">
+                    <span class="text-[0.93rem] font-medium text-[var(--text)] group-hover:text-[var(--accent)] transition-colors">
+                      {project.data.title}
+                    </span>
+                    <span class="font-mono text-xs tabular-nums text-[var(--text-muted)] shrink-0">
+                      {project.data.stack.slice(0, 2).join(' · ')}
+                    </span>
+                  </div>
+                  <p class="mt-0.5 text-[0.88rem] leading-[1.58] text-[var(--text-muted)]">
+                    {project.data.tagline}
+                  </p>
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    )}
+
+    <!-- Recent Writing -->
+    {recentWriting.length > 0 && (
+      <section aria-labelledby="writing-heading" class="space-y-4">
+        <div class="flex items-baseline justify-between gap-4">
+          <h2 id="writing-heading" class="text-[0.95rem] font-semibold text-[var(--text)]">
+            Writing
+          </h2>
+          <a href="/writing" class="link-quiet font-mono text-xs">
+            All writing →
+          </a>
+        </div>
+
+        <ul class="divide-y divide-[var(--border)] border-t border-[var(--border)]">
+          {recentWriting.map((post) => (
+            <li class="py-3">
+              <a
+                href={`/writing/${post.id}`}
+                class="group flex flex-wrap sm:flex-nowrap items-baseline justify-between gap-x-6 gap-y-0.5 no-underline"
+              >
+                <span class="text-[0.93rem] text-[var(--text)] group-hover:text-[var(--accent)] transition-colors">
+                  {post.data.title}
+                </span>
+                <time
+                  datetime={post.data.publishedAt.toISOString()}
+                  class="font-mono text-xs tabular-nums text-[var(--text-muted)] shrink-0"
+                >
+                  {formatShortDate(post.data.publishedAt)}
+                </time>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
+
+    <!-- Bookshelf Peek -->
+    {bookshelfPeek.length > 0 && (
+      <section aria-labelledby="bookshelf-heading" class="space-y-4">
+        <div class="flex items-baseline justify-between gap-4">
+          <h2 id="bookshelf-heading" class="text-[0.95rem] font-semibold text-[var(--text)]">
+            Bookshelf
+          </h2>
+          <a href="/bookshelf" class="link-quiet font-mono text-xs">
+            All {books.length} books →
+          </a>
+        </div>
+
+        <ul class="divide-y divide-[var(--border)] border-t border-[var(--border)]">
+          {bookshelfPeek.map((book) => (
+            <li class="py-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+              <div class="min-w-0">
+                <a
+                  href="/bookshelf"
+                  class="text-[0.93rem] font-medium text-[var(--text)] hover:text-[var(--accent)] transition-colors no-underline"
+                >
+                  {book.data.title}
+                </a>
+                <span class="text-[0.86rem] text-[var(--text-muted)]"> — {book.data.author}</span>
+              </div>
+              <span class="inline-flex items-center gap-1.5 font-mono text-xs text-[var(--text-muted)] shrink-0">
+                {book.data.status === 'reading' ? (
+                  <span>Reading</span>
+                ) : (
+                  <>
+                    <svg
+                      class="h-3 w-3 text-[var(--accent)]"
+                      viewBox="0 0 16 16"
+                      fill="currentColor"
+                      aria-hidden="true"
+                    >
+                      <path d="M8 1.5l1.9 4.1 4.5.5-3.3 3.1.9 4.4L8 11.4 4 13.6l.9-4.4-3.3-3.1 4.5-.5L8 1.5z" />
+                    </svg>
+                    <span>Recommended</span>
+                  </>
+                )}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
+  </div>
 </BaseLayout>
