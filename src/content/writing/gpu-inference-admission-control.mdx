@@ -1,0 +1,23 @@
+---
+title: "Admission Control and Queueing for Shared GPU Inference"
+description: "Controlling contention across per-user concurrency limits, bounded queues, and tail-latency SLOs."
+publishedAt: 2026-09-24
+tags: ["Systems & AI", "Notes"]
+draft: false
+featured: true
+---
+
+import Callout from '@/components/mdx/Callout.astro';
+
+<Callout label="Editable Draft Scaffold">
+  Replace this short engineering note scaffold with your own non-proprietary write-up, queueing diagrams, and lessons learned—or set `draft: true` until ready to publish.
+</Callout>
+
+Serving low-latency AI workloads on shared GPU clusters fails differently than stateless web APIs: once GPU memory bandwidth or KV-cache capacity saturates, admitting one more concurrent request degrades latency for *every* in-flight request rather than failing cleanly.
+
+## Four Primitives That Keep Tail Latency Predictable
+
+1. **Per-user concurrency limits** prevent one bursty caller from starving shared worker pools.
+2. **Bounded queues with explicit deadlines** ensure requests fail fast (`429` / `503`) rather than sitting past the caller's patience window.
+3. **Admission control ahead of GPU dispatch** caps active in-flight work to the measured knee of the throughput-latency curve.
+4. **Operational visibility**—tracking queue wait time separately from model execution time makes saturation obvious before uptime degrades.
