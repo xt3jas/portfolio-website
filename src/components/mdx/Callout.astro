@@ -1,0 +1,18 @@
+---
+export interface Props {
+  label?: string;
+}
+
+const { label } = Astro.props;
+---
+
+<aside class="my-6 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-4 py-3.5 text-[0.9rem] leading-[1.65] text-[var(--text-muted)]">
+  {label && (
+    <div class="mb-1.5 font-mono text-xs font-medium uppercase tracking-[0.04em] text-[var(--text)]">
+      {label}
+    </div>
+  )}
+  <div class="[&>p]:m-0 [&>p+p]:mt-2 [&>p]:text-[var(--text-muted)]">
+    <slot />
+  </div>
+</aside>
