@@ -1,0 +1,129 @@
+---
+import fs from 'node:fs';
+import path from 'node:path';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { SITE } from '@/data/site';
+
+const keyFilePath = path.resolve(process.cwd(), 'public/gpg.asc');
+const rawKey = fs.existsSync(keyFilePath)
+  ? fs.readFileSync(keyFilePath, 'utf-8').trim()
+  : '';
+
+const baseUrl = (Astro.site?.toString() ?? SITE.url).replace(/\/$/, '');
+const keyUrl = `${baseUrl}${SITE.gpg.keyPath}`;
+const importCommand = `curl -sL ${keyUrl} | gpg --import`;
+---
+
+<BaseLayout
+  title="GPG Public Key"
+  description={`OpenPGP public key, fingerprint, and verification instructions for ${SITE.name}.`}
+>
+  <div class="space-y-9">
+    <header class="space-y-2.5">
+      <h1 class="text-[1.4rem] font-semibold tracking-[-0.025em] text-[var(--text)]">
+        GPG Public Key
+      </h1>
+      <p class="text-[0.93rem] text-[var(--text-muted)] max-w-[58ch]">
+        Use this key to verify signed Git commits or send encrypted email to{' '}
+        <a href={`mailto:${SITE.email}`} class="link-editorial">{SITE.email}</a>.
+      </p>
+    </header>
+
+    {SITE.gpg.isPlaceholder && (
+      <aside class="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-4 py-3.5 text-sm leading-relaxed text-[var(--text-muted)]">
+        <div class="mb-1 font-mono text-xs font-medium uppercase tracking-[0.04em] text-[var(--text)]">
+          Placeholder Key Active
+        </div>
+        Export your real public key with{' '}
+        <code class="font-mono text-xs">gpg --armor --export &lt;KEY_ID&gt; &gt; public/gpg.asc</code>
+        , then update <code class="font-mono text-xs">SITE.gpg.fingerprint</code> and set{' '}
+        <code class="font-mono text-xs">isPlaceholder: false</code> in{' '}
+        <code class="font-mono text-xs">src/data/site.ts</code>.
+      </aside>
+    )}
+
+    <section aria-labelledby="fingerprint-heading" class="space-y-2.5">
+      <div class="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 id="fingerprint-heading" class="text-[0.93rem] font-semibold text-[var(--text)]">
+          Fingerprint
+        </h2>
+        <button
+          type="button"
+          data-copy-text={SITE.gpg.fingerprint}
+          data-copy-idle="Copy fingerprint"
+          class="link-quiet bg-transparent border-0 p-0 font-mono text-xs cursor-pointer"
+        >
+          Copy fingerprint
+        </button>
+      </div>
+      <div class="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-4 py-3 font-mono text-xs sm:text-[0.82rem] tabular-nums text-[var(--text)] overflow-x-auto">
+        {SITE.gpg.fingerprint}
+      </div>
+    </section>
+
+    <section aria-labelledby="import-heading" class="space-y-2.5">
+      <div class="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 id="import-heading" class="text-[0.93rem] font-semibold text-[var(--text)]">
+          Quick Import
+        </h2>
+        <button
+          type="button"
+          data-copy-text={importCommand}
+          data-copy-idle="Copy command"
+          class="link-quiet bg-transparent border-0 p-0 font-mono text-xs cursor-pointer"
+        >
+          Copy command
+        </button>
+      </div>
+      <pre class="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-4 py-3 font-mono text-xs text-[var(--text)] overflow-x-auto m-0"><code>{importCommand}</code></pre>
+    </section>
+
+    <section aria-labelledby="keyblock-heading" class="space-y-3">
+      <div class="flex flex-wrap items-baseline justify-between gap-4">
+        <h2 id="keyblock-heading" class="text-[0.93rem] font-semibold text-[var(--text)]">
+          Public Key Block
+        </h2>
+        <div class="flex flex-wrap items-center gap-4 font-mono text-xs">
+          <button
+            type="button"
+            data-copy-text={rawKey}
+            data-copy-idle="Copy key"
+            class="link-quiet bg-transparent border-0 p-0 font-mono text-xs cursor-pointer"
+          >
+            Copy key
+          </button>
+          <a href={SITE.gpg.keyPath} download="tejas-shandilya-gpg.asc" class="link-editorial">
+            Download gpg.asc
+          </a>
+        </div>
+      </div>
+
+      <details class="rounded-lg border border-[var(--border)] bg-[var(--surface)]">
+        <summary class="px-4 py-3 font-mono text-xs text-[var(--text-muted)] cursor-pointer select-none hover:text-[var(--text)]">
+          Show raw ASCII-armored key block
+        </summary>
+        <pre class="border-t border-[var(--border)] px-4 py-3.5 font-mono text-xs leading-relaxed text-[var(--text)] overflow-x-auto m-0"><code>{rawKey}</code></pre>
+      </details>
+    </section>
+  </div>
+</BaseLayout>
+
+<script>
+  document.querySelectorAll<HTMLButtonElement>('[data-copy-text]').forEach((btn) => {
+    if (btn.dataset.bound === 'true') return;
+    btn.dataset.bound = 'true';
+    btn.addEventListener('click', async () => {
+      const text = btn.dataset.copyText ?? '';
+      const idle = btn.dataset.copyIdle ?? 'Copy';
+      try {
+        await navigator.clipboard.writeText(text);
+        btn.textContent = 'Copied';
+        window.setTimeout(() => {
+          btn.textContent = idle;
+        }, 1800);
+      } catch {
+        btn.textContent = 'Clipboard unavailable';
+      }
+    });
+  });
+</script>
